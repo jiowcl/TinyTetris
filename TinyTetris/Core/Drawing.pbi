@@ -603,6 +603,10 @@ Procedure DrawBoardContent()
       font = LoadFont(#PB_Any, "Segoe UI", MaxI(18, cellSize), #PB_Font_HighQuality | #PB_Font_Bold)
     EndIf
 
+    If font = 0
+      font = LoadFont(#PB_Any, "DejaVu Sans", MaxI(18, cellSize), #PB_Font_HighQuality | #PB_Font_Bold)
+    EndIf
+
     If font
       DrawingFont(FontID(font))
       DrawingMode(#PB_2DDrawing_AlphaBlend)

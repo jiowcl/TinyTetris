@@ -23,10 +23,10 @@ Module features require PureBasic 5.20 and above. Enable Unicode and save source
 
 | Key | Action |
 |-----|--------|
-| Left / Right | Move |
-| Up / X | Rotate clockwise |
+| Left / Right or A / D | Move |
+| Up / X or W | Rotate clockwise |
 | Z | Rotate counter-clockwise |
-| Down | Soft drop |
+| Down or S | Soft drop |
 | Space | Hard drop |
 | C / Shift | Hold |
 | P | Pause |

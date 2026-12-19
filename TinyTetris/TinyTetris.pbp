@@ -8,7 +8,7 @@
   <section name="data">
     <explorer view="C:\ProgramData\PureBasic\Examples\" pattern="0"/>
     <log show="1"/>
-    <lastopen date="2026-12-19 21:52" user="使用者" host="DESKTOP-K1RBCTS"/>
+    <lastopen date="2026-12-19 22:31" user="使用者" host="DESKTOP-K1RBCTS"/>
   </section>
   <section name="files">
     <file name="Core\Music.pbi">
@@ -17,19 +17,19 @@
     </file>
     <file name="TinyTetris.pb">
       <config load="0" scan="1" panel="1" warn="1" lastopen="0" sortindex="999" panelstate="+"/>
-      <fingerprint md5="66fe4cc5dec9202a4092c1ef268c1248"/>
+      <fingerprint md5="fe708123063c9870c69363d3c13a028d"/>
     </file>
     <file name="Core\Enums.pbi">
       <config load="0" scan="1" panel="1" warn="1" lastopen="0" sortindex="999" panelstate="++"/>
-      <fingerprint md5="ecfc6889815acd1c87878afc6b0dd8d5"/>
+      <fingerprint md5="5389d4035e0a304b3ff1739faef1bd5d"/>
     </file>
     <file name="Core\Globals.pbi">
       <config load="0" scan="1" panel="1" warn="1" lastopen="0" sortindex="999" panelstate="++"/>
-      <fingerprint md5="72325c08561aef1f4689ea465413a33b"/>
+      <fingerprint md5="eb57e938725fc4f37968a172bf453ae7"/>
     </file>
     <file name="Core\Helpers.pbi">
       <config load="0" scan="1" panel="1" warn="1" lastopen="0" sortindex="999" panelstate="++"/>
-      <fingerprint md5="8af4df2ea2dc14046b40ca28f431f1d7"/>
+      <fingerprint md5="50f044a41a78b62f8362b0b336589ffe"/>
     </file>
     <file name="Core\Session.pbi">
       <config load="0" scan="1" panel="1" warn="1" lastopen="0" sortindex="999" panelstate="++"/>
@@ -49,7 +49,7 @@
     </file>
     <file name="Core\Drawing.pbi">
       <config load="0" scan="1" panel="1" warn="1" lastopen="0" sortindex="999" panelstate="++"/>
-      <fingerprint md5="839dd39d0cc778fb9fd6430736c5973f"/>
+      <fingerprint md5="2b5d9df4264a8d6f5d451f7809da5580"/>
     </file>
     <file name="Core\Game.pbi">
       <config load="0" scan="1" panel="1" warn="1" lastopen="0" sortindex="999" panelstate="++"/>
@@ -69,7 +69,7 @@
     </file>
     <file name="Core\Input.pbi">
       <config load="0" scan="1" panel="1" warn="1" lastopen="0" sortindex="999" panelstate="++"/>
-      <fingerprint md5="1c46745fdea7b0fcf8d1391d72ace479"/>
+      <fingerprint md5="87d5f4885005cf694a4ec0bc09e912e9"/>
     </file>
     <file name="Core\Settings.pbi">
       <config load="0" scan="1" panel="1" warn="1" lastopen="0" sortindex="999" panelstate="++"/>

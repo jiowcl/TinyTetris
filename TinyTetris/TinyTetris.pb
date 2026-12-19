@@ -9,8 +9,40 @@ CompilerIf #PB_Compiler_Unicode = 0
   CompilerError "Enable Unicode in Compiler menu, and save this file as UTF-8 with BOM."
 CompilerEndIf
 
-If InitSound() = 0
-  MessageRequester("Error", "Sound System is not Available", 0)
+; <summary>
+; RuntimeErrorHandler
+; </summary>
+Procedure RuntimeErrorHandler()
+  Protected msg.s
+  Protected line.i = ErrorLine()
+
+  msg = ErrorMessage()
+  If line > 0
+    msg + #LF$ + "Line: " + Str(line)
+    If ErrorFile() <> ""
+      msg + #LF$ + "File: " + ErrorFile()
+    EndIf
+  EndIf
+  MessageRequester("TinyTetris", msg, 0)
+  End
+EndProcedure
+
+OnErrorCall(@RuntimeErrorHandler())
+
+; Canvas / 2D drawing needs the sprite library on Linux (and for ImageOutput).
+If InitSprite() = 0
+  MessageRequester("Error", "Cannot initialize 2D engine (InitSprite).", 0)
+  End
+EndIf
+
+Global startupSoundInitOk.i = #False
+
+If InitSound() <> 0
+  startupSoundInitOk = #True
+EndIf
+
+If InitKeyboard() = 0
+  MessageRequester("Error", "Keyboard system is not available", 0)
   End
 EndIf
 
@@ -32,9 +64,21 @@ IncludeFile "./Core/Records.pbi"
 IncludeFile "./Core/Input.pbi"
 IncludeFile "./Core/Settings.pbi"
 
+If startupSoundInitOk
+  LoadGameSounds()
+Else
+  soundEnabled = #False
+EndIf
+
 ; Ui
-If OpenWindow(#WIN_MAIN, #PB_Ignore, #PB_Ignore, 450, 680, "TinyTetris " + #APP_VERSION$ + " by Jiowcl", #PB_Window_SystemMenu | #PB_Window_MinimizeGadget | #PB_Window_ScreenCentered)
-  CanvasGadget(#CANVAS, 15, 15, canvasW, canvasH)
+CompilerIf #PB_Compiler_OS = #PB_OS_Linux
+  #MAIN_WIN_FLAGS = #PB_Window_SystemMenu | #PB_Window_ScreenCentered
+CompilerElse
+  #MAIN_WIN_FLAGS = #PB_Window_SystemMenu | #PB_Window_MinimizeGadget | #PB_Window_ScreenCentered
+CompilerEndIf
+
+If OpenWindow(#WIN_MAIN, #PB_Ignore, #PB_Ignore, 450, 680, "TinyTetris " + #APP_VERSION$ + " by Jiowcl", #MAIN_WIN_FLAGS)
+  CanvasGadget(#CANVAS, 15, 15, canvasW, canvasH, #PB_Canvas_Keyboard | #PB_Canvas_NoTabNavigation)
 
   ButtonGadget(#BTN_RESTART, 15, 545, 100, 35, "Restart")
   ButtonGadget(#BTN_PAUSE, 125, 545, 100, 35, "Pause")
@@ -47,7 +91,7 @@ If OpenWindow(#WIN_MAIN, #PB_Ignore, #PB_Ignore, 450, 680, "TinyTetris " + #APP_
   SetGadgetState(#CHK_MUSIC, #True)
   TextGadget(#LBL_VERSION, 300, 590, 135, 20, "v" + #APP_VERSION$, #PB_Text_Right)
 
-  TextGadget(#LBL_HELP, 15, 618, 420, 20, "Keys: move/rotate/hold  P pause  R restart  V replay (after game over)")
+  TextGadget(#LBL_HELP, 15, 618, 420, 20, "Move: arrows or WASD  |  P pause  R restart  V replay")
   TextGadget(#LBL_STATUS, 15, 642, 420, 24, "", #PB_Text_Center)
 
   LoadUIFont()
@@ -57,6 +101,7 @@ If OpenWindow(#WIN_MAIN, #PB_Ignore, #PB_Ignore, 450, 680, "TinyTetris " + #APP_
   ApplyPrefsToUi()
   SyncCanvasSize()
   BindGadgetEvent(#CANVAS, @CanvasGadgetEvent())
+  RegisterLinuxWindowShortcuts()
 
   InitPieceData()
   InitInput()
@@ -69,6 +114,9 @@ If OpenWindow(#WIN_MAIN, #PB_Ignore, #PB_Ignore, 450, 680, "TinyTetris " + #APP_
     EffectsTick()
 
     Select WaitWindowEvent(10)
+      Case #PB_Event_Menu
+        HandleInputMenuShortcut(EventMenu())
+
       Case #PB_Event_CloseWindow
         If EventWindow() = #WIN_SETTINGS
           CloseSettingsPanel()
@@ -156,8 +204,12 @@ If OpenWindow(#WIN_MAIN, #PB_Ignore, #PB_Ignore, 450, 680, "TinyTetris " + #APP_
   EndIf
 
   CloseWindow(#WIN_MAIN)
+Else
+  MessageRequester("Error", "Cannot open main window (OpenWindow failed).", 0)
 EndIf
 ; IDE Options = PureBasic 6.50 (Windows - x64)
+; CursorPosition = 29
+; FirstLine = 7
 ; Folding = -
 ; Optimizer
 ; EnableAsm

@@ -79,12 +79,59 @@ Procedure.i EaseInQuad100(t.i)
 EndProcedure
 
 ; <summary>
+; SoundFilePath
+; Resolve WAV next to executable (Output/) or ./Sound (IDE compile dir).
+; </summary>
+; <returns>Returns string.</returns>
+Procedure.s SoundFilePath(fileName.s)
+  Protected localPath.s = soundPath + fileName
+  Protected exePath.s = GetPathPart(ProgramFilename()) + "Sound/" + fileName
+
+  If FileSize(exePath) >= 0
+    ProcedureReturn exePath
+  EndIf
+
+  If FileSize(localPath) >= 0
+    ProcedureReturn localPath
+  EndIf
+
+  ProcedureReturn ""
+EndProcedure
+
+; <summary>
+; LoadGameSounds
+; Skip missing files (common on Linux when cwd differs from the binary dir).
+; </summary>
+Procedure LoadGameSounds()
+  Protected p.s
+
+  p = SoundFilePath("100.wav")
+  If p <> "" : LoadSound(#SOUND_MOVE, p) : EndIf
+  p = SoundFilePath("101.wav")
+  If p <> "" : LoadSound(#SOUND_ROTATE, p) : EndIf
+  p = SoundFilePath("102.wav")
+  If p <> "" : LoadSound(#SOUND_LOCK, p) : EndIf
+  p = SoundFilePath("103.wav")
+  If p <> "" : LoadSound(#SOUND_CLEAR, p) : EndIf
+  p = SoundFilePath("104.wav")
+  If p <> "" : LoadSound(#SOUND_TETRIS, p) : EndIf
+  p = SoundFilePath("105.wav")
+  If p <> "" : LoadSound(#SOUND_HOLD, p) : EndIf
+  p = SoundFilePath("106.wav")
+  If p <> "" : LoadSound(#SOUND_LEVELUP, p) : EndIf
+  p = SoundFilePath("200.wav")
+  If p <> "" : LoadSound(#SOUND_GAMEOVER, p) : EndIf
+
+  soundSystemReady = #True
+EndProcedure
+
+; <summary>
 ; PlaySoundSafe
 ; </summary>
 ; <param name="soundId">integer</param>
 ; <returns>Returns void.</returns>
 Procedure PlaySoundSafe(soundId.i)
-  If soundEnabled = #False Or replayPlaying
+  If soundEnabled = #False Or replayPlaying Or soundSystemReady = #False
     ProcedureReturn
   EndIf
 
@@ -173,6 +220,22 @@ Procedure LoadUIFont()
     uiFont = LoadFont(#PB_Any, "Segoe UI", 12, #PB_Font_HighQuality)
   EndIf
 
+  If uiFont = 0
+    uiFont = LoadFont(#PB_Any, "Noto Sans CJK TC", 12, #PB_Font_HighQuality)
+  EndIf
+
+  If uiFont = 0
+    uiFont = LoadFont(#PB_Any, "Ubuntu", 12, #PB_Font_HighQuality)
+  EndIf
+
+  If uiFont = 0
+    uiFont = LoadFont(#PB_Any, "DejaVu Sans", 12, #PB_Font_HighQuality)
+  EndIf
+
+  If uiFont = 0
+    uiFont = LoadFont(#PB_Any, "Sans", 12, #PB_Font_HighQuality)
+  EndIf
+
   If uiFont
     SetGadgetFont(#BTN_RESTART, FontID(uiFont))
     SetGadgetFont(#BTN_PAUSE, FontID(uiFont))
@@ -192,6 +255,14 @@ Procedure LoadUIFont()
 
   If statusFont = 0
     statusFont = LoadFont(#PB_Any, "Segoe UI", 14, #PB_Font_HighQuality | #PB_Font_Bold)
+  EndIf
+
+  If statusFont = 0
+    statusFont = LoadFont(#PB_Any, "Ubuntu", 14, #PB_Font_HighQuality | #PB_Font_Bold)
+  EndIf
+
+  If statusFont = 0
+    statusFont = LoadFont(#PB_Any, "DejaVu Sans", 14, #PB_Font_HighQuality | #PB_Font_Bold)
   EndIf
 
   If statusFont

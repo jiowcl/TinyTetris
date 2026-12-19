@@ -72,8 +72,8 @@
 #LBL_HELP         = 9
 #BTN_RECORDS      = 10
 
-; Window / gadgets — settings
-#WIN_SETTINGS     = 1
+; Secondary windows (keep away from gadget IDs 1..43)
+#WIN_SETTINGS     = 100
 #TRK_DAS          = 20
 #TRK_ARR          = 21
 #TRK_MUSIC_VOL    = 22
@@ -86,7 +86,7 @@
 #BTN_SETTINGS_OK  = 29
 
 ; Window / gadgets — records
-#WIN_RECORDS         = 2
+#WIN_RECORDS         = 101
 #TXT_RECORDS_BOARD   = 40
 #TXT_RECORDS_LAST    = 41
 #BTN_RECORDS_REPLAY   = 42
@@ -111,20 +111,6 @@
 #FX_DROP_TRAIL_MS    = 110
 #FX_LEVEL_MS         = 700
 #FX_CLEAR_MSG_MS     = 1000
-
-; Input keys (virtual-key codes)
-#VK_LEFT          = $25
-#VK_UP            = $26
-#VK_RIGHT         = $27
-#VK_DOWN          = $28
-#VK_SPACE         = $20
-#VK_SHIFT         = $10
-#VK_Z             = $5A
-#VK_X             = $58
-#VK_C             = $43
-#VK_P             = $50
-#VK_R             = $52
-#VK_V             = $56
 
 ; Sounds
 ; From: https://soundeffect-lab.info/sound/button/
@@ -151,6 +137,19 @@
 ; Preferences
 #PREF_FILENAME    = "TinyTetris.ini"
 
+; Canvas keyboard state table (key code -> held)
+#KEY_HELD_MAX     = 512
+
+; Linux window shortcuts (AddKeyboardShortcut -> #PB_Event_Menu), no ExamineKeyboard.
+#INPUT_MENU_LEFT  = 3001
+#INPUT_MENU_RIGHT = 3002
+#INPUT_MENU_UP    = 3003
+#INPUT_MENU_DOWN  = 3004
+#INPUT_MENU_A     = 3005
+#INPUT_MENU_D     = 3006
+#INPUT_MENU_W     = 3007
+#INPUT_MENU_S     = 3008
+
 ; Function Declare
 Declare.i MinI(a.i, b.i)
 Declare.i MaxI(a.i, b.i)
@@ -163,6 +162,8 @@ Declare.s PrefsFilePath()
 Declare LoadPrefs()
 Declare ApplyPrefsToUi()
 Declare SavePrefs()
+Declare.s SoundFilePath(fileName.s)
+Declare LoadGameSounds()
 Declare PlaySoundSafe(soundId.i)
 Declare UpdateStatus()
 Declare.s ClearKindText(n.i, tspin.i)
@@ -274,6 +275,12 @@ Declare.b EffectsActive()
 Declare EffectsTick()
 
 Declare InitInput()
+Declare ClearHeldKeys()
+Declare RegisterLinuxWindowShortcuts()
+Declare HandleInputMenuShortcut(menuId.i)
+Declare ExpireShortcutHeldKeys()
+Declare.i NormalizeKeyCode(keyCode.i)
+Declare SetKeyHeld(keyCode.i, down.i)
 Declare InputTick()
 Declare CanvasGadgetEvent()
 Declare FocusCanvas()

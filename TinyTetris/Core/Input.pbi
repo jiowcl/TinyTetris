@@ -14,6 +14,13 @@ EndProcedure
 ; InitInput
 ; </summary>
 Procedure InitInput()
+  Protected i.i = 0
+
+  For i = 0 To #KEY_HELD_MAX - 1
+    keyHeld(i) = #False
+    shortcutHoldAt(i) = 0
+  Next
+
   keyLeft = 0
   keyRight = 0
   keyDown = 0
@@ -27,14 +34,137 @@ Procedure InitInput()
 EndProcedure
 
 ; <summary>
-; KeyIsDown
-; Uses Win32 GetAsyncKeyState via PureBasic underscore API.
+; ClearHeldKeys
+; Prevent stuck inputs after focus loss (Alt-Tab, dialogs).
 ; </summary>
-Procedure.b KeyIsDown(vKey.i)
-  If GetAsyncKeyState_(vKey) & $8000
+Procedure ClearHeldKeys()
+  Protected i.i
+
+  For i = 0 To #KEY_HELD_MAX - 1
+    keyHeld(i) = #False
+    shortcutHoldAt(i) = 0
+  Next
+EndProcedure
+
+; <summary>
+; RegisterLinuxWindowShortcuts
+; GTK may swallow arrows before Canvas; route via window shortcuts (key-repeat friendly).
+; </summary>
+Procedure RegisterLinuxWindowShortcuts()
+  CompilerIf #PB_Compiler_OS = #PB_OS_Linux
+    AddKeyboardShortcut(#WIN_MAIN, #PB_Shortcut_Left, #INPUT_MENU_LEFT)
+    AddKeyboardShortcut(#WIN_MAIN, #PB_Shortcut_Right, #INPUT_MENU_RIGHT)
+    AddKeyboardShortcut(#WIN_MAIN, #PB_Shortcut_Up, #INPUT_MENU_UP)
+    AddKeyboardShortcut(#WIN_MAIN, #PB_Shortcut_Down, #INPUT_MENU_DOWN)
+    AddKeyboardShortcut(#WIN_MAIN, #PB_Shortcut_A, #INPUT_MENU_A)
+    AddKeyboardShortcut(#WIN_MAIN, #PB_Shortcut_D, #INPUT_MENU_D)
+    AddKeyboardShortcut(#WIN_MAIN, #PB_Shortcut_W, #INPUT_MENU_W)
+    AddKeyboardShortcut(#WIN_MAIN, #PB_Shortcut_S, #INPUT_MENU_S)
+  CompilerEndIf
+EndProcedure
+
+; <summary>
+; HandleInputMenuShortcut
+; </summary>
+Procedure HandleInputMenuShortcut(menuId.i)
+  Protected k.i
+
+  Select menuId
+    Case #INPUT_MENU_LEFT : k = #PB_Key_Left
+    Case #INPUT_MENU_RIGHT : k = #PB_Key_Right
+    Case #INPUT_MENU_UP : k = #PB_Key_Up
+    Case #INPUT_MENU_DOWN : k = #PB_Key_Down
+    Case #INPUT_MENU_A : k = #PB_Key_A
+    Case #INPUT_MENU_D : k = #PB_Key_D
+    Case #INPUT_MENU_W : k = #PB_Key_W
+    Case #INPUT_MENU_S : k = #PB_Key_S
+    Default
+      ProcedureReturn
+  EndSelect
+
+  SetKeyHeld(k, #True)
+  shortcutHoldAt(k) = SessionNow()
+  FocusCanvas()
+EndProcedure
+
+; <summary>
+; ExpireShortcutHeldKeys
+; Synthetic KeyUp when OS stops sending shortcut repeat (Linux menu shortcuts).
+; </summary>
+Procedure ExpireShortcutHeldKeys()
+  CompilerIf #PB_Compiler_OS = #PB_OS_Linux
+    Protected i.i
+    Protected now.i = SessionNow()
+
+    For i = 0 To #KEY_HELD_MAX - 1
+      If shortcutHoldAt(i) > 0
+        If now - shortcutHoldAt(i) > 100
+          SetKeyHeld(i, #False)
+          shortcutHoldAt(i) = 0
+        EndIf
+      EndIf
+    Next
+  CompilerEndIf
+EndProcedure
+
+; <summary>
+; NormalizeKeyCode
+; Linux/X11 often reports arrow keys as XK_Left ($FF51) etc. instead of #PB_Key_*.
+; </summary>
+Procedure.i NormalizeKeyCode(keyCode.i)
+  Select keyCode
+    Case $FF51, 65361
+      ProcedureReturn #PB_Key_Left
+    Case $FF52, 65362
+      ProcedureReturn #PB_Key_Up
+    Case $FF53, 65363
+      ProcedureReturn #PB_Key_Right
+    Case $FF54, 65364
+      ProcedureReturn #PB_Key_Down
+    Default
+      ProcedureReturn keyCode
+  EndSelect
+EndProcedure
+
+; <summary>
+; SetKeyHeld
+; Updated from CanvasGadget KeyDown / KeyUp (windowed play; safe on Linux).
+; </summary>
+Procedure SetKeyHeld(keyCode.i, down.i)
+  keyCode = NormalizeKeyCode(keyCode)
+
+  If keyCode < 0 Or keyCode >= #KEY_HELD_MAX
+    ProcedureReturn
+  EndIf
+
+  If down
+    keyHeld(keyCode) = #True
+    shortcutHoldAt(keyCode) = 0
+  Else
+    keyHeld(keyCode) = #False
+    shortcutHoldAt(keyCode) = 0
+  EndIf
+EndProcedure
+
+; <summary>
+; KeyIsDown
+; </summary>
+Procedure.b KeyIsDown(keyCode.i)
+  If keyCode < 0 Or keyCode >= #KEY_HELD_MAX
+    ProcedureReturn #False
+  EndIf
+
+  ProcedureReturn Bool(keyHeld(keyCode))
+EndProcedure
+
+; <summary>
+; ShiftIsDown
+; </summary>
+Procedure.b ShiftIsDown()
+  If KeyIsDown(#PB_Key_LeftShift) Or KeyIsDown(#PB_Key_RightShift)
     ProcedureReturn #True
   EndIf
-  
+
   ProcedureReturn #False
 EndProcedure
 
@@ -42,28 +172,28 @@ EndProcedure
 ; HandleKeyTap
 ; One-shot actions on edge (press).
 ; </summary>
-Procedure HandleKeyTap(vKey.i)
+Procedure HandleKeyTap(keyCode.i)
   If replayPlaying
     ProcedureReturn
   EndIf
 
   If gameState = #STATE_GAMEOVER
-    If vKey = #VK_R Or vKey = #VK_SPACE
+    If keyCode = #PB_Key_R Or keyCode = #PB_Key_Space
       RestartGame()
     EndIf
-    If vKey = #VK_V
+    If keyCode = #PB_Key_V
       StartReplayPlayback()
     EndIf
 
     ProcedureReturn
   EndIf
 
-  If vKey = #VK_P
+  If keyCode = #PB_Key_P
     TogglePause()
     ProcedureReturn
   EndIf
 
-  If vKey = #VK_R
+  If keyCode = #PB_Key_R
     RestartGame()
 
     ProcedureReturn
@@ -73,22 +203,22 @@ Procedure HandleKeyTap(vKey.i)
     ProcedureReturn
   EndIf
 
-  Select vKey
-    Case #VK_UP, #VK_X
+  Select keyCode
+    Case #PB_Key_Up, #PB_Key_X, #PB_Key_W
       If TryRotate(1)
         PlaySoundSafe(#SOUND_ROTATE)
         DrawBoard()
       EndIf
-    Case #VK_Z
+    Case #PB_Key_Z
       If TryRotate(-1)
         PlaySoundSafe(#SOUND_ROTATE)
         DrawBoard()
       EndIf
-    Case #VK_SPACE
+    Case #PB_Key_Space
       HardDrop()
       UpdateStatus()
       DrawBoard()
-    Case #VK_C, #VK_SHIFT
+    Case #PB_Key_C, #PB_Key_LeftShift, #PB_Key_RightShift
       If HoldPiece()
         UpdateStatus()
         DrawBoard()
@@ -101,37 +231,45 @@ EndProcedure
 ; Poll held keys + DAS for left/right, soft drop.
 ; </summary>
 Procedure InputTick()
+  Protected now.i = SessionNow()
+  Protected leftDown.i, rightDown.i, downDown.i
+  Protected upDown.i, zDown.i, xDown.i, spaceDown.i, cDown.i, shiftDown.i
+  Protected pDown.i, rDown.i, vDown.i
+  Static upPrev.i, zPrev.i, xPrev.i, spacePrev.i, cPrev.i, shiftPrev.i
+  Static pPrev.i, rPrev.i, vPrev.i
+
   If replayPlaying
     ProcedureReturn
   EndIf
 
-  Protected now.i = SessionNow()
-  Protected leftDown.i, rightDown.i, downDown.i
-  Protected upDown.i, zDown.i, xDown.i, spaceDown.i, cDown.i, shiftDown.i
-  Protected pDown.i, rDown.i
-  Static upPrev.i, zPrev.i, xPrev.i, spacePrev.i, cPrev.i, shiftPrev.i
-  Static pPrev.i, rPrev.i
+  leftDown = Bool(KeyIsDown(#PB_Key_Left) Or KeyIsDown(#PB_Key_A))
+  rightDown = Bool(KeyIsDown(#PB_Key_Right) Or KeyIsDown(#PB_Key_D))
+  downDown = Bool(KeyIsDown(#PB_Key_Down) Or KeyIsDown(#PB_Key_S))
+  upDown = Bool(KeyIsDown(#PB_Key_Up) Or KeyIsDown(#PB_Key_W))
+  zDown = Bool(KeyIsDown(#PB_Key_Z))
+  xDown = Bool(KeyIsDown(#PB_Key_X))
+  spaceDown = Bool(KeyIsDown(#PB_Key_Space))
+  cDown = Bool(KeyIsDown(#PB_Key_C))
+  shiftDown = Bool(ShiftIsDown())
+  pDown = Bool(KeyIsDown(#PB_Key_P))
+  rDown = Bool(KeyIsDown(#PB_Key_R))
+  vDown = Bool(KeyIsDown(#PB_Key_V))
 
-  leftDown = Bool(KeyIsDown(#VK_LEFT))
-  rightDown = Bool(KeyIsDown(#VK_RIGHT))
-  downDown = Bool(KeyIsDown(#VK_DOWN))
-  upDown = Bool(KeyIsDown(#VK_UP))
-  zDown = Bool(KeyIsDown(#VK_Z))
-  xDown = Bool(KeyIsDown(#VK_X))
-  spaceDown = Bool(KeyIsDown(#VK_SPACE))
-  cDown = Bool(KeyIsDown(#VK_C))
-  shiftDown = Bool(KeyIsDown(#VK_SHIFT))
-  pDown = Bool(KeyIsDown(#VK_P))
-  rDown = Bool(KeyIsDown(#VK_R))
-
-  If upDown And upPrev = #False : HandleKeyTap(#VK_UP) : EndIf
-  If xDown And xPrev = #False : HandleKeyTap(#VK_X) : EndIf
-  If zDown And zPrev = #False : HandleKeyTap(#VK_Z) : EndIf
-  If spaceDown And spacePrev = #False : HandleKeyTap(#VK_SPACE) : EndIf
-  If cDown And cPrev = #False : HandleKeyTap(#VK_C) : EndIf
-  If shiftDown And shiftPrev = #False : HandleKeyTap(#VK_SHIFT) : EndIf
-  If pDown And pPrev = #False : HandleKeyTap(#VK_P) : EndIf
-  If rDown And rPrev = #False : HandleKeyTap(#VK_R) : EndIf
+  If upDown And upPrev = #False
+    If KeyIsDown(#PB_Key_Up)
+      HandleKeyTap(#PB_Key_Up)
+    Else
+      HandleKeyTap(#PB_Key_W)
+    EndIf
+  EndIf
+  If xDown And xPrev = #False : HandleKeyTap(#PB_Key_X) : EndIf
+  If zDown And zPrev = #False : HandleKeyTap(#PB_Key_Z) : EndIf
+  If spaceDown And spacePrev = #False : HandleKeyTap(#PB_Key_Space) : EndIf
+  If cDown And cPrev = #False : HandleKeyTap(#PB_Key_C) : EndIf
+  If shiftDown And shiftPrev = #False : HandleKeyTap(#PB_Key_LeftShift) : EndIf
+  If pDown And pPrev = #False : HandleKeyTap(#PB_Key_P) : EndIf
+  If rDown And rPrev = #False : HandleKeyTap(#PB_Key_R) : EndIf
+  If vDown And vPrev = #False : HandleKeyTap(#PB_Key_V) : EndIf
 
   upPrev = upDown
   zPrev = zDown
@@ -141,6 +279,7 @@ Procedure InputTick()
   shiftPrev = shiftDown
   pPrev = pDown
   rPrev = rDown
+  vPrev = vDown
 
   If gameState <> #STATE_PLAYING
     keyLeftPrev = leftDown
@@ -228,15 +367,30 @@ Procedure InputTick()
   keyLeftPrev = leftDown
   keyRightPrev = rightDown
   keyDownPrev = downDown
+
+  ExpireShortcutHeldKeys()
 EndProcedure
 
 ; <summary>
 ; CanvasGadgetEvent
 ; </summary>
 Procedure CanvasGadgetEvent()
+  Protected keyCode.i
+
   Select EventType()
     Case #PB_EventType_LeftButtonDown, #PB_EventType_RightButtonDown
       FocusCanvas()
+
+    Case #PB_EventType_KeyDown
+      keyCode = GetGadgetAttribute(#CANVAS, #PB_Canvas_Key)
+      SetKeyHeld(keyCode, #True)
+
+    Case #PB_EventType_KeyUp
+      keyCode = GetGadgetAttribute(#CANVAS, #PB_Canvas_Key)
+      SetKeyHeld(keyCode, #False)
+
+    Case #PB_EventType_LostFocus
+      ClearHeldKeys()
   EndSelect
 EndProcedure
 

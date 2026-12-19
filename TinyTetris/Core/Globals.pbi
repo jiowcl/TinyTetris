@@ -160,13 +160,8 @@ Global dasAt.i = 0
 Global dasRepeating.i = #False
 Global softDropAt.i = 0
 
-Global soundPath.s = "./Sound/"
+Global Dim keyHeld.i(#KEY_HELD_MAX - 1)
+Global Dim shortcutHoldAt.i(#KEY_HELD_MAX - 1)
 
-LoadSound(#SOUND_MOVE, soundPath + "100.wav")
-LoadSound(#SOUND_ROTATE, soundPath + "101.wav")
-LoadSound(#SOUND_LOCK, soundPath + "102.wav")
-LoadSound(#SOUND_CLEAR, soundPath + "103.wav")
-LoadSound(#SOUND_TETRIS, soundPath + "104.wav")
-LoadSound(#SOUND_HOLD, soundPath + "105.wav")
-LoadSound(#SOUND_LEVELUP, soundPath + "106.wav")
-LoadSound(#SOUND_GAMEOVER, soundPath + "200.wav")
+Global soundPath.s = "./Sound/"
+Global soundSystemReady.i = #False
