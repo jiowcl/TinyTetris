@@ -2,6 +2,7 @@
 ;  Copyright (c) Ji-Feng Tsai. All rights reserved.
 ;  Code released under the MIT license.
 ;--------------------------------------------------------------------------------------------
+; Shared runtime state for board simulation, session clock, replay buffer, and leaderboard.
 
 Global Dim field.i(#FIELD_W - 1, #FIELD_H - 1)
 
@@ -43,6 +44,58 @@ Global musicPaused.i = #False
 Global musicFadeAt.i = 0
 Global musicFadeFrom.i = 0
 Global settingsOpen.i = #False
+Global recordsOpen.i = #False
+
+; Session clock / replay
+Global sessionStartMs.i = 0
+Global sessionPauseAccum.i = 0
+Global sessionPauseAnchor.i = 0
+Global sessionSeed.i = 0
+Global replayRecording.i = #False
+Global replayPlaying.i = #False
+Global replayClockMs.i = 0
+Global replayCount.i = 0
+Global replayIndex.i = 0
+Global replayHasFile.i = #False
+Global Dim replayTime.i(#REPLAY_MAX_EVENTS - 1)
+Global Dim replayCode.i(#REPLAY_MAX_EVENTS - 1)
+
+; Per-game stats (current run)
+Global statPieces.i = 0
+Global statTetris.i = 0
+Global statTSpinFull.i = 0
+Global statTSpinMini.i = 0
+Global statMaxCombo.i = 0
+Global statB2B.i = 0
+Global statHolds.i = 0
+Global statHardDrops.i = 0
+Global statPlayMs.i = 0
+Global statFinished.i = #False
+
+; Last finished run snapshot (UI / leaderboard)
+Global lastScore.i = 0
+Global lastLines.i = 0
+Global lastLevel.i = 0
+Global lastStatPieces.i = 0
+Global lastStatTetris.i = 0
+Global lastStatTSpinFull.i = 0
+Global lastStatTSpinMini.i = 0
+Global lastStatMaxCombo.i = 0
+Global lastStatB2B.i = 0
+Global lastStatHolds.i = 0
+Global lastStatHardDrops.i = 0
+Global lastStatPlayMs.i = 0
+
+; Leaderboard storage
+Global boardEntryCount.i = 0
+Global Dim boardScore.i(#LEADERBOARD_MAX - 1)
+Global Dim boardLines.i(#LEADERBOARD_MAX - 1)
+Global Dim boardLevel.i(#LEADERBOARD_MAX - 1)
+Global Dim boardTimeMs.i(#LEADERBOARD_MAX - 1)
+Global Dim boardTSpin.i(#LEADERBOARD_MAX - 1)
+Global Dim boardTetris.i(#LEADERBOARD_MAX - 1)
+Global Dim boardCombo.i(#LEADERBOARD_MAX - 1)
+Global Dim boardDate$(#LEADERBOARD_MAX - 1)
 
 Global gravityAt.i = 0
 Global lockAt.i = 0

@@ -155,7 +155,7 @@ Procedure DrawDropTrail()
     ProcedureReturn
   EndIf
 
-  elapsed = ElapsedMilliseconds() - dropTrailAt
+  elapsed = SessionNow() - dropTrailAt
 
   If elapsed >= #FX_DROP_TRAIL_MS
     dropTrailAt = 0
@@ -202,7 +202,7 @@ Procedure DrawLockFx()
     ProcedureReturn
   EndIf
 
-  elapsed = ElapsedMilliseconds() - lockFxAt
+  elapsed = SessionNow() - lockFxAt
   If elapsed >= #FX_LOCK_MS
     lockFxAt = 0
     lockFxCount = 0
@@ -239,7 +239,7 @@ Procedure DrawParticles()
     ProcedureReturn
   EndIf
 
-  now = ElapsedMilliseconds()
+  now = SessionNow()
 
   If now - particleFxAt > #FX_PARTICLE_MS
     ClearParticleFx()
@@ -285,7 +285,7 @@ Procedure DrawClearMsg()
     ProcedureReturn
   EndIf
 
-  elapsed = ElapsedMilliseconds() - clearMsgAt
+  elapsed = SessionNow() - clearMsgAt
   If elapsed >= #FX_CLEAR_MSG_MS
     clearMsgAt = 0
     ProcedureReturn
@@ -329,7 +329,7 @@ Procedure DrawLevelFx()
     ProcedureReturn
   EndIf
 
-  elapsed = ElapsedMilliseconds() - levelFxAt
+  elapsed = SessionNow() - levelFxAt
 
   If elapsed >= #FX_LEVEL_MS
     levelFxAt = 0
@@ -374,7 +374,7 @@ Procedure.i FallProgressPct()
     ProcedureReturn 100
   EndIf
 
-  elapsed = ElapsedMilliseconds() - lineFallAt
+  elapsed = SessionNow() - lineFallAt
 
   If elapsed >= #LINEFALL_MS
     ProcedureReturn 100
@@ -442,7 +442,7 @@ Procedure DrawBoardContent()
   flash = #False
 
   If gameState = #STATE_LINECLEAR
-    If ((ElapsedMilliseconds() - lineClearAt) / 55) % 2 = 0
+    If ((SessionNow() - lineClearAt) / 55) % 2 = 0
       flash = #True
     EndIf
   EndIf
@@ -494,7 +494,7 @@ Procedure DrawBoardContent()
       ; Lock-delay pulse when grounded
       If locking And TouchingGround()
         DrawingMode(#PB_2DDrawing_AlphaBlend)
-        Box(fieldLeft, fieldTop + fh - 3, fw, 3, RGBA(255, 200, 80, 80 + ((ElapsedMilliseconds() / 80) % 2) * 70))
+        Box(fieldLeft, fieldTop + fh - 3, fw, 3, RGBA(255, 200, 80, 80 + ((SessionNow() / 80) % 2) * 70))
         DrawingMode(#PB_2DDrawing_Default)
       EndIf
     EndIf
@@ -587,7 +587,7 @@ Procedure DrawBoardContent()
     resultProg = 100
 
     If resultFxAt > 0
-      resultElapsed = ElapsedMilliseconds() - resultFxAt
+      resultElapsed = SessionNow() - resultFxAt
 
       If resultElapsed < #FX_RESULT_MS
         resultProg = EaseOutQuad100(resultElapsed * 100 / #FX_RESULT_MS)
@@ -614,9 +614,29 @@ Procedure DrawBoardContent()
       label = "Score " + Str(score)
       FrontColor(RGBA(255, 230, 160, resultAlpha))
       DrawText(fieldLeft + (fw - TextWidth(label)) / 2, fieldTop + fh / 2 + 8 + resultRise, label)
+
+      If statFinished And replayPlaying = #False
+        label = "Lines " + Str(lastLines) + "  T-Spin " + Str(lastStatTSpinFull) + "  Combo " + Str(lastStatMaxCombo)
+        FrontColor(RGBA(180, 220, 255, resultAlpha))
+        DrawText(fieldLeft + (fw - TextWidth(label)) / 2, fieldTop + fh / 2 + 32 + resultRise, label)
+        label = "Press V replay  |  Records button"
+        FrontColor(RGBA(200, 200, 200, resultAlpha * 3 / 4))
+        DrawText(fieldLeft + (fw - TextWidth(label)) / 2, fieldTop + fh / 2 + 52 + resultRise, label)
+      EndIf
+
       DrawingMode(#PB_2DDrawing_Default)
       FreeFont(font)
     EndIf
+  EndIf
+
+  If replayPlaying
+    DrawingMode(#PB_2DDrawing_Transparent)
+    If panelFont
+      DrawingFont(FontID(panelFont))
+    EndIf
+    FrontColor(RGB(255, 200, 120))
+    DrawText(fieldLeft + 4, fieldTop + 4, "REPLAY")
+    DrawingMode(#PB_2DDrawing_Default)
   EndIf
 EndProcedure
 
@@ -641,7 +661,7 @@ EndProcedure
 ; EffectsActive
 ; </summary>
 Procedure.b EffectsActive()
-  Protected now.i = ElapsedMilliseconds()
+  Protected now.i = SessionNow()
 
   If gameState = #STATE_LINECLEAR Or gameState = #STATE_LINEFALL
     ProcedureReturn #True

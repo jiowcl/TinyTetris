@@ -43,11 +43,18 @@ EndProcedure
 ; One-shot actions on edge (press).
 ; </summary>
 Procedure HandleKeyTap(vKey.i)
+  If replayPlaying
+    ProcedureReturn
+  EndIf
+
   If gameState = #STATE_GAMEOVER
     If vKey = #VK_R Or vKey = #VK_SPACE
       RestartGame()
     EndIf
-    
+    If vKey = #VK_V
+      StartReplayPlayback()
+    EndIf
+
     ProcedureReturn
   EndIf
 
@@ -94,7 +101,11 @@ EndProcedure
 ; Poll held keys + DAS for left/right, soft drop.
 ; </summary>
 Procedure InputTick()
-  Protected now.i = ElapsedMilliseconds()
+  If replayPlaying
+    ProcedureReturn
+  EndIf
+
+  Protected now.i = SessionNow()
   Protected leftDown.i, rightDown.i, downDown.i
   Protected upDown.i, zDown.i, xDown.i, spaceDown.i, cDown.i, shiftDown.i
   Protected pDown.i, rDown.i

@@ -3,8 +3,8 @@
 ;  Code released under the MIT license.
 ;--------------------------------------------------------------------------------------------
 
-#APP_VERSION$     = "1.3"
-#VERSION          = 1.3
+#APP_VERSION$     = "1.4"
+#VERSION          = 1.4
 
 ; Playfield (2 hidden rows above for spawn)
 #FIELD_W          = 10
@@ -46,6 +46,19 @@
 #STATE_SPAWNWAIT  = 4
 #STATE_GAMEOVER   = 5
 
+; Replay input codes (stored in .replay file)
+#REPLAY_LEFT      = 1
+#REPLAY_RIGHT     = 2
+#REPLAY_ROT_CW    = 3
+#REPLAY_ROT_CCW   = 4
+#REPLAY_SOFT      = 5
+#REPLAY_HARD      = 6
+#REPLAY_HOLD      = 7
+#REPLAY_MAX_EVENTS = 6000
+
+; Leaderboard
+#LEADERBOARD_MAX  = 10
+
 ; Window / gadgets — main
 #WIN_MAIN         = 0
 #CANVAS           = 1
@@ -57,6 +70,7 @@
 #LBL_STATUS       = 7
 #LBL_VERSION      = 8
 #LBL_HELP         = 9
+#BTN_RECORDS      = 10
 
 ; Window / gadgets — settings
 #WIN_SETTINGS     = 1
@@ -70,6 +84,13 @@
 #LBL_ARR_VAL      = 27
 #LBL_MVOL_VAL     = 28
 #BTN_SETTINGS_OK  = 29
+
+; Window / gadgets — records
+#WIN_RECORDS         = 2
+#TXT_RECORDS_BOARD   = 40
+#TXT_RECORDS_LAST    = 41
+#BTN_RECORDS_REPLAY   = 42
+#BTN_RECORDS_CLOSE    = 43
 
 ; Canvas
 #CANVAS_DEFAULT_W = 420
@@ -103,6 +124,7 @@
 #VK_C             = $43
 #VK_P             = $50
 #VK_R             = $52
+#VK_V             = $56
 
 ; Sounds
 ; From: https://soundeffect-lab.info/sound/button/
@@ -145,6 +167,41 @@ Declare PlaySoundSafe(soundId.i)
 Declare UpdateStatus()
 Declare.s ClearKindText(n.i, tspin.i)
 
+Declare.i SessionNow()
+Declare SessionClockTick()
+Declare SessionOnPauseStart()
+Declare SessionOnPauseEnd()
+Declare SessionResetClock()
+
+Declare StatsResetSession()
+Declare StatsOnLock()
+Declare StatsOnHold()
+Declare StatsOnHardDrop()
+Declare StatsOnClear(n.i, tspin.i, usedB2B.i, comboBefore.i)
+Declare StatsFinalizeSession()
+Declare.s StatsSessionSummary()
+
+Declare.s ReplayFilePath()
+Declare ReplayBeginRecording()
+Declare RecordReplayEvent(code.i)
+Declare ReplaySaveFile()
+Declare.b ReplayLoadFile()
+Declare ReplayApplyEvent(code.i)
+Declare ReplayTick()
+Declare StartReplayPlayback()
+Declare StopReplayPlayback()
+
+Declare.s LeaderboardFilePath()
+Declare.s LeaderboardFormatDate()
+Declare LeaderboardLoad()
+Declare LeaderboardSave()
+Declare LeaderboardTryAdd()
+Declare.s LeaderboardListText()
+
+Declare RefreshRecordsPanel()
+Declare CloseRecordsPanel()
+Declare OpenRecordsPanel()
+
 Declare.s ResolveAssetPath(fileName.s)
 Declare.b TryLoadBgmFile(fileName.s)
 Declare.b InitBgm()
@@ -163,7 +220,7 @@ Declare.i PieceColor(type.i)
 Declare.i NormRot(rot.i)
 Declare.i PieceCellX(type.i, rot.i, cell.i)
 Declare.i PieceCellY(type.i, rot.i, cell.i)
-Declare FillSrsKick(type.i, fromRot.i, dir.i, test.i)
+Declare FillSrsKick(type.i, fromRot.i, dir.i, TEST.i)
 
 Declare SyncCanvasSize()
 Declare CalculateLayout()
@@ -227,7 +284,21 @@ Declare SyncSettingsPanel()
 Declare ApplySettingsFromPanel()
 Declare SettingsPanelEvent()
 
+Declare InitGameCore()
 Declare InitGame()
 Declare RestartGame()
 Declare TogglePause()
 Declare GameTick()
+
+; IDE Options = PureBasic 6.50 (Windows - x64)
+; CursorPosition = 197
+; FirstLine = 193
+; Optimizer
+; EnableAsm
+; EnableXP
+; DPIAware
+; DllProtection
+; EnableOnError
+; DisableDebugger
+; CompileSourceDirectory
+; Compiler = PureBasic 6.41 - C Backend (Windows - x64)

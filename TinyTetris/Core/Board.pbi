@@ -212,7 +212,7 @@ Procedure OnGroundAction()
   locking = #True
   If lockResets < #LOCK_RESET_MAX
     lockResets + 1
-    lockAt = ElapsedMilliseconds()
+    lockAt = SessionNow()
   EndIf
 EndProcedure
 
@@ -245,6 +245,11 @@ Procedure.b TryMove(dx.i, dy.i)
 
     If dy = 0
       OnGroundAction()
+      If dx < 0
+        RecordReplayEvent(#REPLAY_LEFT)
+      ElseIf dx > 0
+        RecordReplayEvent(#REPLAY_RIGHT)
+      EndIf
     ElseIf TouchingGround() = #False
       ResetLock()
     EndIf
@@ -286,6 +291,11 @@ Procedure.b TryRotate(dir.i)
       lastAction = #ACTION_ROTATE
       lastKickIndex = i
       OnGroundAction()
+      If dir > 0
+        RecordReplayEvent(#REPLAY_ROT_CW)
+      Else
+        RecordReplayEvent(#REPLAY_ROT_CCW)
+      EndIf
       ProcedureReturn #True
     EndIf
   Next
@@ -412,10 +422,17 @@ Procedure AwardClear(n.i, tspin.i)
     EndIf
     shownCombo = comboCount
 
-    score + gained
-    lines + n
-    level = lines / 10
     comboCount + 1
+
+    If replayPlaying = #False
+      score + gained
+      lines + n
+      level = lines / 10
+      StatsOnClear(n, tspin, usedB2B, comboCount)
+    Else
+      lines + n
+      level = lines / 10
+    EndIf
 
     If difficult
       backToBack = #True
@@ -423,14 +440,17 @@ Procedure AwardClear(n.i, tspin.i)
       backToBack = #False
     EndIf
   Else
-    If base > 0
+    If base > 0 And replayPlaying = #False
       score + base * lvl
+    EndIf
+    If tspin <> #TSPIN_NONE And replayPlaying = #False
+      StatsOnClear(0, tspin, #False, 0)
     EndIf
     comboCount = 0
     shownCombo = 0
   EndIf
 
-  If score > highScore
+  If replayPlaying = #False And score > highScore
     highScore = score
   EndIf
 
@@ -441,10 +461,10 @@ Procedure AwardClear(n.i, tspin.i)
   If n > 0 And shownCombo > 0
     clearMsg + "  COMBO x" + Str(shownCombo)
   EndIf
-  clearMsgAt = ElapsedMilliseconds()
+  clearMsgAt = SessionNow()
 
   If level > oldLevel
-    levelFxAt = ElapsedMilliseconds()
+    levelFxAt = SessionNow()
     levelFxLevel = level + 1
     PlaySoundSafe(#SOUND_LEVELUP)
   EndIf
@@ -504,7 +524,7 @@ Procedure SpawnClearParticles()
   CalculateLayout()
 
   n = 0
-  particleFxAt = ElapsedMilliseconds()
+  particleFxAt = SessionNow()
 
   For y = 0 To #FIELD_H - 1
     If n >= #FX_PARTICLE_MAX
@@ -569,7 +589,7 @@ Procedure PrepareLineFall()
   Next
 
   SpawnClearParticles()
-  lineFallAt = ElapsedMilliseconds()
+  lineFallAt = SessionNow()
   gameState = #STATE_LINEFALL
   UpdateStatus()
 EndProcedure
@@ -638,7 +658,7 @@ Procedure StartLockFx()
     lockFxCount + 1
   Next
 
-  lockFxAt = ElapsedMilliseconds()
+  lockFxAt = SessionNow()
 EndProcedure
 
 ; <summary>
@@ -648,7 +668,7 @@ EndProcedure
 ; <param name="toY">integer</param>
 ; <returns>Returns void.</returns>
 Procedure StartDropTrail(fromY.i, toY.i)
-  dropTrailAt = ElapsedMilliseconds()
+  dropTrailAt = SessionNow()
   dropTrailX = curX
   dropTrailY0 = fromY
   dropTrailY1 = toY
@@ -665,9 +685,9 @@ Procedure StartSpawnWait(afterClear.i)
   gameState = #STATE_SPAWNWAIT
 
   If afterClear
-    spawnWaitAt = ElapsedMilliseconds() + #SPAWN_DELAY_CLEAR_MS
+    spawnWaitAt = SessionNow() + #SPAWN_DELAY_CLEAR_MS
   Else
-    spawnWaitAt = ElapsedMilliseconds() + #SPAWN_DELAY_MS
+    spawnWaitAt = SessionNow() + #SPAWN_DELAY_MS
   EndIf
 
   UpdateStatus()
@@ -682,6 +702,10 @@ Procedure LockPiece()
 
   If curType < 0
     ProcedureReturn
+  EndIf
+
+  If replayPlaying = #False
+    StatsOnLock()
   EndIf
 
   tspin = DetectTSpin()
@@ -706,7 +730,7 @@ Procedure LockPiece()
     pendingLines = clearCount
     pendingTSpin = tspin
     gameState = #STATE_LINECLEAR
-    lineClearAt = ElapsedMilliseconds()
+    lineClearAt = SessionNow()
     clearMsg = ClearKindText(clearCount, tspin)
     If backToBack And (clearCount = 4 Or tspin <> #TSPIN_NONE)
       clearMsg = "B2B " + clearMsg
@@ -714,7 +738,7 @@ Procedure LockPiece()
     If comboCount > 0
       clearMsg + "  COMBO x" + Str(comboCount)
     EndIf
-    clearMsgAt = ElapsedMilliseconds()
+    clearMsgAt = SessionNow()
 
     If clearCount >= 4 Or tspin = #TSPIN_FULL
       PlaySoundSafe(#SOUND_TETRIS)
@@ -748,7 +772,7 @@ Procedure SpawnPiece()
   lastAction = #ACTION_NONE
   lastKickIndex = 0
   ResetLock()
-  gravityAt = ElapsedMilliseconds()
+  gravityAt = SessionNow()
   gameState = #STATE_PLAYING
 
   If PieceFits(curType, curRot, curX, curY) = #False
@@ -773,6 +797,11 @@ Procedure.b HoldPiece()
   lockResets = 0
   lastAction = #ACTION_NONE
 
+  If replayPlaying = #False
+    StatsOnHold()
+  EndIf
+  RecordReplayEvent(#REPLAY_HOLD)
+
   If holdType = #PIECE_NONE
     holdType = curType
     curType = #PIECE_NONE
@@ -786,7 +815,7 @@ Procedure.b HoldPiece()
     curY = 0
     lastKickIndex = 0
     ResetLock()
-    gravityAt = ElapsedMilliseconds()
+    gravityAt = SessionNow()
 
     If PieceFits(curType, curRot, curX, curY) = #False
       FinishGame()
@@ -805,13 +834,14 @@ Procedure SoftDropStep()
   EndIf
 
   If TryMove(0, 1)
-    score + 1
-
-    If score > highScore
-      highScore = score
+    If replayPlaying = #False
+      score + 1
+      If score > highScore
+        highScore = score
+      EndIf
     EndIf
-
-    gravityAt = ElapsedMilliseconds()
+    RecordReplayEvent(#REPLAY_SOFT)
+    gravityAt = SessionNow()
   Else
     LockPiece()
   EndIf
@@ -838,30 +868,50 @@ Procedure HardDrop()
   EndIf
 
   curY = gy
-  score + dropped * 2
-  ; Keep ROTATE so T-Spin + hard-drop still counts (guideline feel).
-
-  If score > highScore
-    highScore = score
+  If replayPlaying = #False
+    score + dropped * 2
+    If score > highScore
+      highScore = score
+    EndIf
+    StatsOnHardDrop()
   EndIf
+  RecordReplayEvent(#REPLAY_HARD)
+  ; Keep ROTATE so T-Spin + hard-drop still counts (guideline feel).
 
   LockPiece()
 EndProcedure
 
 ; <summary>
 ; FinishGame
+; Top-out: save stats/replay/leaderboard for live runs; end replay mode cleanly.
 ; </summary>
 Procedure FinishGame()
+  If replayPlaying
+    StopReplayPlayback()
+    gameState = #STATE_GAMEOVER
+    resultFxAt = SessionNow()
+    curType = #PIECE_NONE
+    clearMsg = "Replay finished"
+    clearMsgAt = SessionNow()
+    UpdateStatus()
+    DrawBoard()
+    ProcedureReturn
+  EndIf
+
   gameState = #STATE_GAMEOVER
-  resultFxAt = ElapsedMilliseconds()
+  resultFxAt = SessionNow()
   curType = #PIECE_NONE
   PlaySoundSafe(#SOUND_GAMEOVER)
   FadeOutBgm()
 
+  StatsFinalizeSession()
+  ReplaySaveFile()
+  LeaderboardTryAdd()
+
   If score > highScore
     highScore = score
   EndIf
-  
+
   SavePrefs()
   UpdateStatus()
 EndProcedure

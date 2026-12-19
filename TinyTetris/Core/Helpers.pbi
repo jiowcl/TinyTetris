@@ -84,7 +84,7 @@ EndProcedure
 ; <param name="soundId">integer</param>
 ; <returns>Returns void.</returns>
 Procedure PlaySoundSafe(soundId.i)
-  If soundEnabled = #False
+  If soundEnabled = #False Or replayPlaying
     ProcedureReturn
   EndIf
 
@@ -177,6 +177,7 @@ Procedure LoadUIFont()
     SetGadgetFont(#BTN_RESTART, FontID(uiFont))
     SetGadgetFont(#BTN_PAUSE, FontID(uiFont))
     SetGadgetFont(#BTN_SETTINGS, FontID(uiFont))
+    SetGadgetFont(#BTN_RECORDS, FontID(uiFont))
     SetGadgetFont(#CHK_SOUND, FontID(uiFont))
     SetGadgetFont(#CHK_MUSIC, FontID(uiFont))
     SetGadgetFont(#LBL_VERSION, FontID(uiFont))

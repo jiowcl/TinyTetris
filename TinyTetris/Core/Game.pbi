@@ -5,6 +5,7 @@
 
 ; <summary>
 ; ClearField
+; Reset playfield and pending line-clear state.
 ; </summary>
 Procedure ClearField()
   Protected x.i, y.i
@@ -24,9 +25,11 @@ Procedure ClearField()
 EndProcedure
 
 ; <summary>
-; InitGame
+; InitGameCore
+; Start or restart simulation state (shared by live play and replay).
+; Caller must set RandomSeed(sessionSeed) before InitBag when replaying.
 ; </summary>
-Procedure InitGame()
+Procedure InitGameCore()
   ClearField()
 
   score = 0
@@ -57,8 +60,25 @@ Procedure InitGame()
   InitBag()
   FillNextQueue()
   SpawnPiece()
-  gravityAt = ElapsedMilliseconds()
+  gravityAt = SessionNow()
   UpdateStatus()
+EndProcedure
+
+; <summary>
+; InitGame
+; New live game: RNG seed, stats, replay recording, music.
+; </summary>
+Procedure InitGame()
+  StopReplayPlayback()
+  CloseRecordsPanel()
+
+  sessionSeed = Random(2147483646)
+  RandomSeed(sessionSeed)
+  SessionResetClock()
+  StatsResetSession()
+  ReplayBeginRecording()
+
+  InitGameCore()
   StartBgm()
 EndProcedure
 
@@ -77,15 +97,21 @@ EndProcedure
 ; TogglePause
 ; </summary>
 Procedure TogglePause()
+  If replayPlaying
+    ProcedureReturn
+  EndIf
+
   If gameState = #STATE_PLAYING
     gameState = #STATE_PAUSED
+    SessionOnPauseStart()
     PauseBgm()
     SetGadgetText(#BTN_PAUSE, "Resume")
     UpdateStatus()
     DrawBoard()
   ElseIf gameState = #STATE_PAUSED
     gameState = #STATE_PLAYING
-    gravityAt = ElapsedMilliseconds()
+    SessionOnPauseEnd()
+    gravityAt = SessionNow()
     ResetLock()
     ResumeBgm()
     SetGadgetText(#BTN_PAUSE, "Pause")
@@ -98,11 +124,19 @@ EndProcedure
 
 ; <summary>
 ; GameTick
+; Main simulation step (10 ms poll); drives replay virtual clock when active.
 ; </summary>
 Procedure GameTick()
-  Protected now.i = ElapsedMilliseconds()
+  Protected now.i = SessionNow()
 
-  InputTick()
+  SessionClockTick()
+
+  If replayPlaying
+    ReplayTick()
+  Else
+    InputTick()
+  EndIf
+
   MusicTick()
 
   Select gameState
@@ -139,7 +173,7 @@ Procedure GameTick()
           EndIf
         Else
           ResetLock()
-          
+
           If now - gravityAt >= GravityMs(level)
             TryMove(0, 1)
             gravityAt = now
